@@ -1,0 +1,8 @@
+1. Use the table’s displayed numerals and stated units exactly; never multiply or divide merely because a note says thousands/millions.
+2. For an average over specified years, take the arithmetic mean of those displayed values.
+3. For “by how much did X increase from A to B,” compute B−A in table units; for “by how much did X decrease,” compute A−B so the stated direction is positive.
+4. For a single-interval “change in X from A to B,” compute signed percentage change: (B−A)/A×100.
+5. For “growth” spanning multiple years, compute annualized CAGR: [(ending/starting)^(1/n)−1]×100, where n is the number of year intervals; use ordinary percentage change for one interval.
+6. For a change in an item’s share of a total, subtract percentage shares in percentage points: [(item_B/total_B)−(item_A/total_A)]×100; for a ratio of X to Y, return X/Y as a decimal, not a percent.
+7. Preserve year order, labels, and signs; verify the start-year denominator and that the named row, not an adjacent row or year, is used.
+8. Apply percentage/ratio scaling once only; do not add extra factors of 100 or unit-scale zeros.

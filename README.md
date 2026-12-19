@@ -1,111 +1,69 @@
-# FTEC5660 Homework 5: A Self-Improving Analyst
-
-An equity research desk answers questions about company annual reports in its
-own **house style**. For example, it may always answer "the change in revenue"
-as a percentage, or "growth over three years" as an average per year. The
-house style is **not written down anywhere**. New analysts learn it by being
-corrected.
-
-In this homework your LLM analyst learns the house style the same way. You
-build a **self-improving loop** (Pattern 16, Learning and Adaptation; Tutorial
-11, Part 3):
-
-```
-   instructions ──► answer last quarter's questions ──► compare with the desk
-        ▲                                                       │
-        │ keep the new version only if it scores better         ▼
-   new instructions ◄────────── an optimizer LLM reads the mistakes
-```
-
-**We grade your loop, not your instructions.** Task 1 runs your `improve()`
-on a different desk (also a research desk, with the same kinds of questions)
-whose house style is different. Rules you copy by hand from this desk's
-answers will not help there: only a loop that really learns will.
-
-## The data
-
-`public_desk/` is the Harbour Equity Research desk:
-
-| File | Questions | What it is for |
-| --- | --- | --- |
-| `learn.json` | 80 | last quarter's questions **with the desk's answers**: find the mistakes here |
-| `check.json` | 100 | more answered questions: test a new version here before you keep it |
-| `test.json` | 100 | new questions, used only at the end to print your score |
-
-Each question is about a **real** table and its notes from a company's annual
-report (from the TAT-QA dataset, see below). One item looks like this (shortened):
-
-```json
-{
-  "id": "L000",
-  "report": "TABLE\n | 2019 | 2018\nPackaging | 110 | 102\n...\n\nTEXT\n[1] ...",
-  "question": "What was the average Packaging over 2018 and 2019?",
-  "answer": 106.0
-}
-```
-
-`answer` is always a number: an amount in the units of the table, or a
-percentage written as a number (12.5 means 12.5%). An answer is **correct** if
-it is within 0.5% of the desk's number (or within 0.01). So **do not round**:
-3.0 for 3.0221 is wrong. Watch for optimizer rules like "round to one decimal".
-
-## Setup
-
-You need **Python 3.10 or newer** (on a Mac, the built-in `python3` may be 3.9:
-install a newer Python, e.g. from python.org, and use `python3.12 -m venv .venv`).
-
-```bash
-git clone <your fork's url>
-cd FTEC5660-HW5
-python3 -m venv .venv && source .venv/bin/activate
-pip install -r requirements.txt
-echo "DEEPSEEK_API_KEY=your_key_here" > .env
-python3 hw5.py --desk public_desk
-```
-
-The starter runs as it is, without learning anything. It prints the score of
-`INITIAL_INSTRUCTIONS` on `test.json` and writes:
-
-- `best_instructions.txt`: the instructions your loop kept,
-- `history.csv`: one row per round of your loop,
-- `results.csv`: every test question with your answer and the desk's answer.
-
-A full run with a working loop takes about 5-15 minutes and about US$0.30-0.50
-of DeepSeek credit.
-
-## What you write
-
-In `hw5.py`:
-
-| Part | Must you change it? | What it is |
-| --- | --- | --- |
-| `improve(llm, llm_creative, learn, check, max_rounds)` | **yes** (`### YOUR CODE HERE`) | your self-improving loop; returns `(best_instructions, history)` |
-| `INITIAL_INSTRUCTIONS` | optional | where the loop starts (do **not** write this desk's house style here) |
-| `answer(llm, instructions, item)` | optional | how the analyst answers one question; e.g. ask for a formula and compute it with `calc()` |
-
-`llm` (temperature 0) answers the questions. `llm_creative` (temperature 0.8)
-is for your optimizer, which writes new instructions. Useful helpers, all
-provided:
-
-| Helper | What it does |
-| --- | --- |
-| `score(llm, instructions, items)` | answers every item, returns `(accuracy %, rows)`; each row has `id`, `question`, `report`, `model_answer`, `correct_answer`, `correct` |
-| `mistake_text(row)` | one wrong row as text, ready for your optimizer prompt |
-| `ask(llm, system, user)` | one model call, returns the reply text |
-| `parse_json(text)`, `to_float(x)` | read the model's JSON reply / a number |
-| `calc(formula)` | a safe calculator: `calc("(169.8 - 157.5) / 157.5 * 100")` |
-
-Limits (set in `hw5.py`, the same when we grade): at most **5 rounds** and
-**1,500 model calls** in `improve()`. After 1,500 calls the model returns empty
-replies, so stop before that. One `score()` on `check.json` is 100 calls.
-
-## Data source
-
-The tables and their notes come from TAT-QA (Zhu et al., "TAT-QA: A Question
-Answering Benchmark on a Hybrid of Tabular and Textual Content in Finance",
-ACL 2021, <https://github.com/NExTplusplus/TAT-QA>), licence CC BY 4.0. The
-questions and the desks' answers were written for this course.
+# FTEC5660 Homework 5
 
 ## Homework 5 solution
 
-(Write your report here: see the handout.)
+This records a run on the instructor's public dataset. It is **not** a score on the private desk and does not claim authorship of the student's final submission.
+
+## Learning loop
+
+```mermaid
+flowchart LR
+    A[Initial instruction] --> B[Score current prompt on learn]
+    B --> C[Sample errors and correct controls across question types]
+    C --> D[Optimizer proposes general interpretation rules]
+    D --> E[Score candidate on check]
+    E --> F{Did check accuracy improve by the margin?}
+    F -- Yes --> G[Retain new prompt]
+    F -- No --> H[Keep the previous prompt]
+    G --> B
+    H --> B
+    G --> I[After stopping: test the frozen prompt]
+    H --> I
+```
+
+The analyst requests a numeric expression and a backup answer in one call. The course calculator evaluates the bounded expression; a finite numeric backup is used only when the expression fails. The optimizer sees at most 14 mismatches and six correct controls, spread across question types. It is told to infer formulas, units and signs from the examples, preserve supported rules, and avoid premature rounding or company-specific rules. The loop keeps a candidate only if check accuracy rises by at least 1.5 percentage points (or one validation example, if larger). It stops at the round limit, after two rejected candidates in a row, at 100% on check, or as the call or time budget approaches its guardrail. Test data do not enter the optimizer or the keep decision.
+
+The original direct-answer smoke test returned 27,535 for L041, where the desk expected 66.9837. A one-round pilot of that original version then improved the independent 18-question check sample from 66.7% to 94.4%. These were preliminary results, not the 100-question public test below.
+
+## Scores from this run
+
+![Check scores per round](check_scores.svg)
+
+| Round | Candidate check | Retained check | Kept |
+|---:|---:|---:|:---|
+| 0 | — | 45.0% | Initial |
+| 1 | 100.0% | 100.0% | True |
+
+The final public test score was **100/100 (100.0%)**. It includes 0 blank model answers if any. The full results, learned prompt, and console report are included separately.
+
+## Accuracy by question kind
+
+- average: 10/10
+- by how much: 15/15
+- change: 25/25
+- growth: 20/20
+- ratio: 10/10
+- share: 20/20
+
+## What the retained instruction learned
+
+- It preserves the table's stated units without adding thousands/millions zeros. For a one-interval "change" it applies a signed percent change using the starting year as the denominator; for "by how much," it uses the magnitude in table units.
+- Multi-year "growth" uses annualized compound growth with the number of year intervals. A shift in share is written in percentage points, while a plain ratio is a decimal. The retained prompt asks to apply scaling once and match both the row and year label exactly.
+- The wording says "single-interval change" and does not settle every possible multi-year change interpretation. Percentage change at a zero starting value is also not defined by the learned prompt. Neither issue produced an observed error on the public test; both are limits, not assumed results for the private desk.
+
+## Remaining test errors
+
+No error occurred on the 100 final public cases in this run; the CSV has no missing replies. The original direct-answer pilot's L041 mismatch and the synthetic development replay's arithmetic slip are documented as separate diagnostics, not errors from the final public test. See [the generalization check](Generalization.md) for two independently generated alternative desks.
+
+The formula-based run completed in 2.1 minutes. The improve stage used 281 counted calls; the final pass adds 100 one-call answers. The recorded validation round raised the check score from 45% to 100%, triggering the early stop.
+
+
+## Task 3: Guidelines for human–AI collaboration
+
+1. **Set the goal and the limits before asking AI to help.** A person should decide what success means, which data the model may use, and which decisions require human approval.
+2. **Ask for reasoning you can check.** For a table question, an answer is easier to audit when it points to the rows, years, units, and operation that produced the number. Check a small set independently before trusting many outputs.
+3. **Let feedback improve the process, not just the last answer.** Collect representative mistakes. Compare a proposed change with the current version on separate examples, and keep it only if it helps. Preserve a way back.
+4. **Keep a task for yourself.** Write down your own interpretation first, then use AI to challenge it. Try an unfamiliar example without help. This keeps you practicing judgment instead of only approving fluent responses.
+5. **Know when to stop and ask.** If evidence is missing or two interpretations are plausible, say so. Avoid inventing facts, and keep private credentials out of the prompt, logs, and submission.
+
+One concrete reminder from this exercise: a valid number can answer the wrong interpretation. The same numbers in L041 support an increase of 27,535 in table units, or about 66.98 percent. The difference came from what the desk meant by “change,” not from the ability to subtract. A good human–AI workflow checks the interpretation as well as the arithmetic.
