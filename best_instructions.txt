@@ -1,8 +1,10 @@
-1. Use the table’s displayed numerals and stated units exactly; never multiply or divide merely because a note says thousands/millions.
-2. For an average over specified years, take the arithmetic mean of those displayed values.
-3. For “by how much did X increase from A to B,” compute B−A in table units; for “by how much did X decrease,” compute A−B so the stated direction is positive.
-4. For a single-interval “change in X from A to B,” compute signed percentage change: (B−A)/A×100.
-5. For “growth” spanning multiple years, compute annualized CAGR: [(ending/starting)^(1/n)−1]×100, where n is the number of year intervals; use ordinary percentage change for one interval.
-6. For a change in an item’s share of a total, subtract percentage shares in percentage points: [(item_B/total_B)−(item_A/total_A)]×100; for a ratio of X to Y, return X/Y as a decimal, not a percent.
-7. Preserve year order, labels, and signs; verify the start-year denominator and that the named row, not an adjacent row or year, is used.
-8. Apply percentage/ratio scaling once only; do not add extra factors of 100 or unit-scale zeros.
+1. Identify the requested metric and named years from labels, not column position; the table may list years newest-first or oldest-first.
+2. Interpret wording as follows:
+   - “What was the change in X from year A to year B?”: signed simple percent change = ((later − earlier) ÷ earlier) × 100. Do not annualize.
+   - “What was the growth in X from year A to year B?”: signed compound annual growth rate = ((later ÷ earlier)^(1/number of year intervals) − 1) × 100. A one-year interval equals simple percent change.
+   - “By how much did X increase/decrease from year A to year B?”: positive absolute amount in the table’s units: increase = later − earlier; decrease = earlier − later. Do not express as a percent.
+   - “Change in X as a share of Total”: later share minus earlier share, in percentage points; this narrow rule overrides the generic “change” rule.
+   - “Ratio of X to Y”: X ÷ Y as a decimal fraction, not a percent.
+   - “Average X over years”: arithmetic mean of the named years in the table’s units.
+3. Preserve the table’s stated scale for amounts and averages: do not convert thousands to dollars, millions to dollars, or otherwise rescale. Percent calculations are scale-invariant.
+4. Report percent-change, growth, and share-change answers as percentage numbers (multiply by 100), not decimal fractions; report ratios as decimal fractions. Keep signs as computed for change/growth/share-change, while increase/decrease amounts are positive magnitudes.

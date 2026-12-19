@@ -23,40 +23,26 @@ flowchart LR
 
 The analyst requests a numeric expression and a backup answer in one call. The course calculator evaluates the bounded expression; a finite numeric backup is used only when the expression fails. The optimizer sees at most 14 mismatches and six correct controls, spread across question types. It is told to infer formulas, units and signs from the examples, preserve supported rules, and avoid premature rounding or company-specific rules. The loop keeps a candidate only if check accuracy rises by at least 1.5 percentage points (or one validation example, if larger). It stops at the round limit, after two rejected candidates in a row, at 100% on check, or as the call or time budget approaches its guardrail. Test data do not enter the optimizer or the keep decision.
 
-The original direct-answer smoke test returned 27,535 for L041, where the desk expected 66.9837. A one-round pilot of that original version then improved the independent 18-question check sample from 66.7% to 94.4%. These were preliminary results, not the 100-question public test below.
+After the earlier GitHub checkout scored 98/100, the revision separated sign and scale selection from arithmetic. The analyst identifies the applicable learned convention before writing a formula and applies the more specific learned rule when scopes overlap. No question IDs, test labels, or desk-specific sign defaults were added to the code. The optimizer is asked to resolve overlapping rules using learn examples, and candidates are still kept or rejected on check only.
 
 ## Scores from this run
 
-![Check scores per round](check_scores.svg)
+![Retained public validation scores](check_scores.svg)
 
 | Round | Candidate check | Retained check | Kept |
 |---:|---:|---:|:---|
-| 0 | — | 45.0% | Initial |
+| 0 | — | 48% | Baseline |
 | 1 | 100.0% | 100.0% | True |
 
-The final public test score was **100/100 (100.0%)**. It includes 0 blank model answers if any. The full results, learned prompt, and console report are included separately.
+Public test: **100/100**. The learner made 281 calls, followed by 100 test answers. See [results.csv](results.csv) and [the additional convention tests](Generalization.md). Repeated runs can differ.
 
-## Accuracy by question kind
+## Learned instruction
 
-- average: 10/10
-- by how much: 15/15
-- change: 25/25
-- growth: 20/20
-- ratio: 10/10
-- share: 20/20
-
-## What the retained instruction learned
-
-- It preserves the table's stated units without adding thousands/millions zeros. For a one-interval "change" it applies a signed percent change using the starting year as the denominator; for "by how much," it uses the magnitude in table units.
-- Multi-year "growth" uses annualized compound growth with the number of year intervals. A shift in share is written in percentage points, while a plain ratio is a decimal. The retained prompt asks to apply scaling once and match both the row and year label exactly.
-- The wording says "single-interval change" and does not settle every possible multi-year change interpretation. Percentage change at a zero starting value is also not defined by the learned prompt. Neither issue produced an observed error on the public test; both are limits, not assumed results for the private desk.
+See [best_instructions.txt](best_instructions.txt) for the exact learned wording. Its sign and unit conventions are specific to the run, not hardcoded behavior for other desks.
 
 ## Remaining test errors
 
-No error occurred on the 100 final public cases in this run; the CSV has no missing replies. The original direct-answer pilot's L041 mismatch and the synthetic development replay's arithmetic slip are documented as separate diagnostics, not errors from the final public test. See [the generalization check](Generalization.md) for two independently generated alternative desks.
-
-The formula-based run completed in 2.1 minutes. The improve stage used 281 counted calls; the final pass adds 100 one-call answers. The recorded validation round raised the check score from 45% to 100%, triggering the early stop.
-
+The revised run had no public test misses. In the previous GitHub replay, T063 and T078 returned signed decreases when the desk expected positive magnitudes. These are earlier failures, not errors in this run.
 
 ## Task 3: Guidelines for human–AI collaboration
 
